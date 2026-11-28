@@ -1,6 +1,7 @@
 "use client"
 
 import BIcon from "@/components/BIcon"
+import RecipientEmailInput from "@/components/dashboard/RecipientEmailInput"
 import Modal from "@/components/elements/Modal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApplicationContext } from "@/context/ApplicationContext"
@@ -26,6 +27,7 @@ export default function ({ user, selectedTransfer }) {
 
   const [showEmailList, setShowEmailList] = useState(false)
   const [showForwardTransfer, setShowForwardTransfer] = useState(false)
+  const [forwardEmail, setForwardEmail] = useState("")
 
   const titleRef = useRef(null)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -150,6 +152,11 @@ export default function ({ user, selectedTransfer }) {
     refreshTransfer()
   }
 
+  const openForwardTransfer = () => {
+    setForwardEmail("")
+    setShowForwardTransfer(true)
+  }
+
   const onSendByEmailFormSubmit = async e => {
     e.preventDefault()
 
@@ -199,7 +206,7 @@ export default function ({ user, selectedTransfer }) {
           {selectedTransfer?.emailsSharedWith?.map((entry, index) => <li key={index}>{entry.email}</li>)}
         </ul>
       </Modal>
-      <Modal title={`Forward Transfer`} icon={"envelope-plus"} buttons={[
+      <Modal title={`Forward Transfer`} icon={"envelope-plus"} allowOverflow buttons={[
         { title: "Forward", form: "sendByEmailForm" },
         { title: "Cancel", onClick: () => setShowForwardTransfer(false) }
       ]} show={showForwardTransfer} onClose={() => setShowForwardTransfer(false)}>
@@ -209,13 +216,15 @@ export default function ({ user, selectedTransfer }) {
         </p>
         <form id="sendByEmailForm" onSubmit={onSendByEmailFormSubmit}>
           <div className="mt-2">
-            <input
+            <RecipientEmailInput
               id="forwardEmail"
               placeholder="Email address"
+              aria-label="Recipient email address"
               name="email"
-              type="email"
-              autoComplete="email"
-              className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm/6"
+              required
+              value={forwardEmail}
+              onValueChange={setForwardEmail}
+              excludedEmails={selectedTransfer?.emailsSharedWith?.map(entry => entry.email).filter(Boolean)}
             />
           </div>
         </form>
@@ -328,13 +337,13 @@ export default function ({ user, selectedTransfer }) {
                             {selectedTransfer.emailsSharedWith.length > 1 && <a href="#" className="underline hover:text-primary" onClick={handleShowEmailList}>and {selectedTransfer.emailsSharedWith.length - 1} more</a>}
                           </div>
                         )}
-                        <button onClick={() => setShowForwardTransfer(true)} className="sm:text-sm text-primary hover:text-primary-light hover:underline">Forward &rarr;</button>
+                        <button onClick={openForwardTransfer} className="sm:text-sm text-primary hover:text-primary-light hover:underline">Forward &rarr;</button>
                       </div>
                     </>
                     :
                     <div>
                       <Skeleton className={"h-[20px] my-1 w-36"} />
-                      <button onClick={() => setShowForwardTransfer(true)} className="sm:text-sm text-primary hover:text-primary-light hover:underline">Forward &rarr;</button>
+                      <button onClick={openForwardTransfer} className="sm:text-sm text-primary hover:text-primary-light hover:underline">Forward &rarr;</button>
                     </div>
                   }
                 </div>

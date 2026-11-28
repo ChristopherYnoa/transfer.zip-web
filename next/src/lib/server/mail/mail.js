@@ -6,20 +6,23 @@ import TransferShareEmail from './templates/TransferShareEmail.jsx';
 import TransferRequestShareEmail from './templates/TransferRequestShareEmail.jsx';
 import PasswordResetEmail from './templates/PasswordResetEmail.jsx';
 import MagicLinkEmail from './templates/MagicLinkEmail.jsx';
+import { rememberRecipient } from '@/lib/server/recipientHistory';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 async function sendMail(reactElement, { from, to, subject }) {
   if (resend) {
-    await resend.emails.send({
+    const result = await resend.emails.send({
       from: from || `noreply@${process.env.RESEND_DOMAIN || `transfer.zip`}`,
       to,
       subject,
       react: reactElement,
     });
+    return !result.error;
   } else {
     console.log('[MOCK] Sending email to', to, 'from', from, 'subject', subject);
     console.log(await render(reactElement));
+    return true;
   }
 }
 
@@ -44,11 +47,16 @@ export async function sendTransferRequestShare(email, { name, description, link,
   });
 }
 
-export async function sendTransferShare(email, { name, description, link, brand }) {
-  await sendMail(TransferShareEmail({ name, description, link, brand }), {
+export async function sendTransferShare(email, { name, description, link, brand, authorId }) {
+  const sent = await sendMail(TransferShareEmail({ name, description, link, brand }), {
     to: email,
     subject: `Files available - ${brand?.name || process.env.NEXT_PUBLIC_SITE_NAME}`,
   });
+  if (sent) {
+    await rememberRecipient(authorId, email).catch(() => {
+      console.error("Could not save transfer recipient history");
+    });
+  }
 }
 
 export async function sendPasswordReset(email, { link }) {

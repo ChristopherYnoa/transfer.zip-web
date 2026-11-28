@@ -27,3 +27,10 @@ export const EXPIRATION_TIMES = [
     pro: true
   }
 ];
+
+export const DEFAULT_TRANSFER_EXPIRY_DAYS = EXPIRATION_TIMES[0].days
+
+export function getDefaultTransferExpiryDays({ defaultTransferExpiryDays, plan }) {
+  const preferred = EXPIRATION_TIMES.find(option => option.days === defaultTransferExpiryDays)
+  return preferred?.[plan] ? preferred.days : DEFAULT_TRANSFER_EXPIRY_DAYS
+}

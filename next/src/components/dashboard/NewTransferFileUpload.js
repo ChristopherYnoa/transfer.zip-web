@@ -3,11 +3,13 @@
 import BIcon from "@/components/BIcon";
 import FileUpload from "@/components/elements/FileUpload";
 import Progress from "@/components/elements/Progress";
+import RecipientEmailInput from "@/components/dashboard/RecipientEmailInput";
 import { ApplicationContext } from "@/context/ApplicationContext";
 import { DashboardContext } from "@/context/DashboardContext";
 import { FileContext } from "@/context/FileProvider";
 import { markTransferComplete, newTransfer, newTransferRequest } from "@/lib/client/Api";
-import { EXPIRATION_TIMES } from "@/lib/constants";
+import { EXPIRATION_TIMES, getDefaultTransferExpiryDays } from "@/lib/constants";
+import { RECIPIENT_EMAIL_PATTERN } from "@/lib/recipientEmail";
 import { Radio, RadioGroup } from "@headlessui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -44,10 +46,10 @@ export default function ({ user, storage, brandProfiles }) {
   const router = useRouter()
 
   const [emailRecipients, setEmailRecipients] = useState([])
+  const [recipientEmail, setRecipientEmail] = useState("")
   const [direction, setDirection] = useState(directionSlug || "send")
 
   const formRef = useRef(null)
-  const emailRef = useRef(null)
 
   const [finished, setFinished] = useState(false)
   const [uploadingFiles, setUploadingFiles] = useState(false)
@@ -131,7 +133,14 @@ export default function ({ user, storage, brandProfiles }) {
     router.replace(`/app?tab=requests`)
   }
 
-  const handleEmailAdd = () => {
+  const handleEmailAdd = email => {
+    const address = email.trim()
+    if (!RECIPIENT_EMAIL_PATTERN.test(address)) return
+    if (emailRecipients.some(recipient => recipient.toLowerCase() === address.toLowerCase())) {
+      setRecipientEmail("")
+      return
+    }
+
     if (user.plan == "starter" && emailRecipients.length >= 25) {
       displayErrorModal("With the Starter plan, you can only send a file transfer to up to 25 email recipients at once. Upgrade to Pro to send up to 200 emails per transfer.")
       return
@@ -141,33 +150,13 @@ export default function ({ user, storage, brandProfiles }) {
       return
     }
 
-    const value = emailRef.current.value.trim();
-
-    // Basic email validation regex pattern
-    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
-    if (emailPattern.test(value) && emailRecipients.indexOf(value) == -1) {
-      setEmailRecipients([...emailRecipients, value]);
-      emailRef.current.value = "";
-    } else {
-      // alert("Please enter a valid email address.");
-    }
-  }
-
-  const handleEmailBlur = e => {
-    handleEmailAdd()
+    setEmailRecipients([...emailRecipients, address])
+    setRecipientEmail("")
   }
 
   const handleEmailFieldAction = (action, email) => {
     if (action == "delete") {
       setEmailRecipients(emailRecipients.filter(v => v !== email))
-    }
-  }
-
-  const handleEmailInputKeyDown = e => {
-    if (e.key === "Enter") {
-      handleEmailAdd()
-      e.preventDefault()
     }
   }
 
@@ -273,8 +262,8 @@ export default function ({ user, storage, brandProfiles }) {
             </div>
             {direction == "send" && <div className="col-span-2 grid gap-2">
               <Label htmlFor="expiresInDays">Expires</Label>
-              <Select id="expiresInDays" name="expiresInDays" defaultValue={EXPIRATION_TIMES[0].days}>
-                <SelectTrigger className="w-full">
+              <Select name="expiresInDays" defaultValue={getDefaultTransferExpiryDays(user)}>
+                <SelectTrigger id="expiresInDays" className="w-full">
                   <SelectValue placeholder="Expires" />
                 </SelectTrigger>
                 <SelectContent>
@@ -292,22 +281,23 @@ export default function ({ user, storage, brandProfiles }) {
           </div>
           <div className="col-span-full grid gap-2">
             <Label htmlFor="email">Recipients <span className="text-gray-400 font-normal text-xs leading-0">{emailRecipients.length > 0 ? (emailRecipients.length + " / " + getMaxRecipientsForPlan(user.plan)) : ""}</span></Label>
-            <div className="relative flex items-center">
-              <Input
-                ref={emailRef}
-                onKeyDown={handleEmailInputKeyDown}
-                onBlur={handleEmailBlur}
-                id="email"
-                placeholder="user@example.com"
-                type="email"
-                className={"pr-18"}
-              />
+            <RecipientEmailInput
+              id="email"
+              placeholder="user@example.com"
+              className="pr-18"
+              value={recipientEmail}
+              onValueChange={setRecipientEmail}
+              onSelect={handleEmailAdd}
+              onBlur={handleEmailAdd}
+              onEnter={handleEmailAdd}
+              excludedEmails={emailRecipients}
+            >
               <div className="absolute inset-y-0 right-0 flex py-1.5 pr-1.5">
-                <button type="button" onClick={handleEmailAdd} className="inline-flex items-center rounded border border-gray-200 px-1 pe-1.5 font-sans text-xs text-primary font-medium bg-white hover:bg-gray-50">
+                <button type="button" onClick={() => handleEmailAdd(recipientEmail)} className="inline-flex items-center rounded border border-gray-200 px-1 pe-1.5 font-sans text-xs text-primary font-medium bg-white hover:bg-gray-50">
                   <BIcon name={"plus-lg"} className={"mr-1 ms-1"} />Add
                 </button>
               </div>
-            </div>
+            </RecipientEmailInput>
             {emailRecipients.length > 0 && (
               <ul className="max-h-40 overflow-x-auto flex gap-x-1 pb-4">
                 {emailRecipients.map((email, index) => <AddedEmailField key={index} email={email} onAction={handleEmailFieldAction} />)}

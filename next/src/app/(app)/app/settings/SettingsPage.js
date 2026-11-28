@@ -4,7 +4,9 @@ import BIcon from "@/components/BIcon"
 import QuestionCircle from "@/components/elements/QuestionCircle"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { API_URL, changeSubscription, changeSubscriptionPreview, logout, putUserSettings } from "@/lib/client/Api"
+import { EXPIRATION_TIMES, getDefaultTransferExpiryDays } from "@/lib/constants"
 import pricing from "@/lib/pricing"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useContext, useEffect, useState } from "react"
@@ -67,6 +69,8 @@ export default function ({ user }) {
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [newInvoice, setNewInvoice] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [defaultTransferExpiryDays, setDefaultTransferExpiryDays] = useState(() => getDefaultTransferExpiryDays(user))
+  const [savingDefaultExpiry, setSavingDefaultExpiry] = useState(false)
 
   useEffect(() => {
     if (searchParams.get("upgrade") !== null) {
@@ -112,6 +116,22 @@ export default function ({ user }) {
       }
     })
     router.refresh()
+  }
+
+  const handleDefaultExpiryChange = async days => {
+    setSavingDefaultExpiry(true)
+    try {
+      await putUserSettings({ defaultTransferExpiryDays: days })
+      setDefaultTransferExpiryDays(days)
+      router.refresh()
+      displayNotification("success", "Default expiration saved")
+    }
+    catch (err) {
+      displayNotification("error", "Could not save default expiration", err.message)
+    }
+    finally {
+      setSavingDefaultExpiry(false)
+    }
   }
 
   const { notificationSettings } = user
@@ -209,6 +229,24 @@ export default function ({ user }) {
                   {user.email}
                 </span>
               </div>
+            </div>
+            <div className="grid gap-2 sm:col-span-4">
+              <Label htmlFor="defaultTransferExpiryDays">Default transfer expiration</Label>
+              <Select value={defaultTransferExpiryDays} onValueChange={handleDefaultExpiryChange} disabled={savingDefaultExpiry}>
+                <SelectTrigger id="defaultTransferExpiryDays" aria-describedby="defaultTransferExpiryHelp" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EXPIRATION_TIMES.map(option => (
+                    <SelectItem key={option.days} value={option.days} disabled={!option[user.plan]}>
+                      {option.period}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p id="defaultTransferExpiryHelp" className="text-sm text-gray-600">
+                Preselected for new stored transfers. You can change it for each transfer.
+              </p>
             </div>
           </div>
         </div>

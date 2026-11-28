@@ -84,7 +84,8 @@ docker compose restart mongo
 ### Start the node server (file storage)
 The node server is a separate Docker Compose project:
 ```bash
-cd /Users/404server/studio-server/transfer.zip-node
+#cd /Users/404server/studio-server/transfer.zip-node
+cd /Users/404server/node-information/transfer.zip-node
 docker compose up -d
 cd /Users/404server/Documents/transfer.zip-web
 ```
@@ -95,7 +96,8 @@ Docker Desktop must be running first. Once it's up:
 cd /Users/404server/Documents/transfer.zip-web
 docker compose up -d
 
-cd /Users/404server/studio-server/transfer.zip-node
+#cd /Users/404server/studio-server/transfer.zip-node
+cd /Users/404server/node-information/transfer.zip-node
 docker compose up -d
 ```
 

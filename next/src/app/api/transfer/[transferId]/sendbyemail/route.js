@@ -52,6 +52,7 @@ export async function POST(req, { params }) {
       })
       await sentEmail.save()
       await sendTransferShare(email, {
+        authorId: auth.user._id,
         name: transfer.name || 'Untitled Transfer',
         description: transfer.description,
         link: transfer.getDownloadLink(),

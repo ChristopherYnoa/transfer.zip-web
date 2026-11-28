@@ -7,6 +7,7 @@ import { getMaxStorageForPlan } from "../../serverUtils";
 import TransferRequest from './TransferRequest';
 import { listTransfersForUser } from '../../serverUtils';
 import { IS_SELFHOST } from '@/lib/isSelfHosted';
+import { DEFAULT_TRANSFER_EXPIRY_DAYS, EXPIRATION_TIMES } from '@/lib/constants';
 
 const NotificationSettingsSchema = new mongoose.Schema({
     transferDownloaded: { type: Boolean, default: true },
@@ -57,7 +58,14 @@ const UserSchema = new mongoose.Schema({
 
     customMaxStorageBytes: { type: Number },
 
+    defaultTransferExpiryDays: {
+        type: String,
+        enum: EXPIRATION_TIMES.map(option => option.days),
+        default: DEFAULT_TRANSFER_EXPIRY_DAYS
+    },
+
     notificationSettings: { type: NotificationSettingsSchema, default: {} },
+    recentTransferRecipients: [String],
 
 }, { timestamps: true })
 
@@ -82,6 +90,7 @@ UserSchema.methods.friendlyObj = function () {
         planInterval: this.planInterval,
         isTrial: this.planStatus == "trialing",
         onboarded: this.onboarded,
+        defaultTransferExpiryDays: this.defaultTransferExpiryDays,
         notificationSettings: this.notificationSettings.friendlyObj(),
         hasPassword: this.hasPassword
     }

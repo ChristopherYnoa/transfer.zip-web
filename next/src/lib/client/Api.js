@@ -47,6 +47,11 @@ export async function getUser() {
     return await get("/user")
 }
 
+export async function getRecentRecipients() {
+    const { recipients } = await get("/user/recipients")
+    return recipients
+}
+
 export async function onboard(onboardObj) {
     return await post("/user/onboard", onboardObj)
 }
